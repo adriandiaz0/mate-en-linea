@@ -1,0 +1,320 @@
+<script setup lang="ts">
+import { onMounted, ref, watch } from 'vue'
+import StatusMessage from '@/components/StatusMessage.vue'
+import TasksManagementPanel from '@/modules/tasks/TasksManagementPanel.vue'
+import { adminService } from '@/services/admin.service'
+import { coursesService } from '@/services/courses.service'
+import { useAuthStore } from '@/stores/auth'
+import { useTaskContentStore } from '@/stores/task-content'
+import {
+  courseSchema,
+  exerciseSchema,
+  promoteTeacherSchema,
+  topicSchema,
+} from '@/validations/content'
+import type { AdministrationMetrics, Course, Topic } from '@/types/domain'
+
+const auth = useAuthStore()
+const activeTab = ref<'content' | 'exercises' | 'tasks' | 'administration'>('content')
+const message = ref('')
+const error = ref('')
+const busy = ref(false)
+const courses = ref<Course[]>([])
+const topics = ref<Topic[]>([])
+const metrics = ref<AdministrationMetrics | null>(null)
+const metricsLoading = ref(false)
+const metricsError = ref('')
+const teacherEmail = ref('')
+const promoting = ref(false)
+const promotionMessage = ref('')
+const promotionError = ref('')
+const taskContent = useTaskContentStore()
+const courseName = ref('')
+const courseDescription = ref('')
+const selectedCourseId = ref('')
+const topicName = ref('')
+const selectedTopicId = ref('')
+const exerciseTitle = ref('')
+const statementLatex = ref('')
+const explanationLatex = ref('')
+const difficulty = ref(1)
+const answerLatex = ref('')
+async function loadCourses() {
+  try {
+    courses.value = await coursesService.listCourses()
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'No se pudieron cargar los cursos.'
+  }
+}
+async function loadTopics(courseId: string) {
+  topics.value = courseId ? await coursesService.listTopics(courseId) : []
+  selectedTopicId.value = ''
+}
+onMounted(loadCourses)
+watch(selectedCourseId, loadTopics)
+async function loadMetrics() {
+  if (auth.profile?.role !== 'administrator') return
+  try {
+    metricsLoading.value = true
+    metricsError.value = ''
+    metrics.value = await adminService.getMetrics()
+  } catch (e) {
+    metricsError.value =
+      e instanceof Error ? e.message : 'No fue posible cargar las métricas administrativas.'
+  } finally {
+    metricsLoading.value = false
+  }
+}
+async function promoteTeacher() {
+  try {
+    promoting.value = true
+    promotionMessage.value = ''
+    promotionError.value = ''
+    const input = promoteTeacherSchema.parse({ email: teacherEmail.value })
+    await adminService.promoteToTeacher(input.email)
+    teacherEmail.value = ''
+    promotionMessage.value = 'La cuenta fue convertida a docente.'
+    await loadMetrics()
+  } catch (e) {
+    promotionError.value = e instanceof Error ? e.message : 'No fue posible convertir la cuenta.'
+  } finally {
+    promoting.value = false
+  }
+}
+watch(activeTab, (tab) => {
+  if (tab === 'administration') void loadMetrics()
+})
+async function createCourse() {
+  try {
+    busy.value = true
+    const input = courseSchema.parse({
+      name: courseName.value,
+      description: courseDescription.value || undefined,
+    })
+    if (!auth.user) throw new Error('Sesión no disponible.')
+    const course = await coursesService.createCourse(input, auth.user.id)
+    if (!course) throw new Error('Supabase no devolvió el curso creado.')
+    await loadCourses()
+    selectedCourseId.value = course.id
+    courseName.value = ''
+    courseDescription.value = ''
+    message.value = `Curso “${course.name}” creado.`
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'No se pudo crear el curso.'
+  } finally {
+    busy.value = false
+  }
+}
+async function createTopic() {
+  try {
+    const input = topicSchema.parse({ courseId: selectedCourseId.value, name: topicName.value })
+    const topic = await coursesService.createTopic(input)
+    if (!topic) throw new Error('Supabase no devolvió el tema creado.')
+    await loadTopics(selectedCourseId.value)
+    selectedTopicId.value = topic.id
+    topicName.value = ''
+    message.value = `Tema “${topic.name}” creado.`
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'No se pudo crear el tema.'
+  }
+}
+async function createExercise() {
+  try {
+    const input = exerciseSchema.parse({
+      topicId: selectedTopicId.value,
+      title: exerciseTitle.value,
+      statementLatex: statementLatex.value,
+      explanationLatex: explanationLatex.value,
+      difficulty: difficulty.value,
+      answerLatex: answerLatex.value || undefined,
+      published: true,
+    })
+    const exercise = await coursesService.createExercise(input)
+    if (!exercise) throw new Error('Supabase no devolvió el ejercicio creado.')
+    taskContent.invalidateAvailableExercises()
+    message.value = `Ejercicio “${exercise.title}” creado y publicado.`
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'No se pudo crear el ejercicio.'
+  }
+}
+</script>
+<template>
+  <section class="page">
+    <h1 class="text-3xl font-bold">Gestión docente</h1>
+    <p class="mt-2 text-slate-600">Crea y organiza el contenido educativo de la plataforma.</p>
+    <div class="mt-6 flex flex-wrap gap-2 border-b border-slate-200">
+      <button
+        class="px-4 py-3 font-medium"
+        :class="
+          activeTab === 'content' ? 'border-b-2 border-blue-600 text-blue-700' : 'text-slate-500'
+        "
+        @click="activeTab = 'content'"
+      >
+        Cursos y temas
+      </button>
+      <button
+        class="px-4 py-3 font-medium"
+        :class="
+          activeTab === 'exercises' ? 'border-b-2 border-blue-600 text-blue-700' : 'text-slate-500'
+        "
+        @click="activeTab = 'exercises'"
+      >
+        Ejercicios
+      </button>
+      <button
+        class="px-4 py-3 font-medium"
+        :class="
+          activeTab === 'tasks' ? 'border-b-2 border-blue-600 text-blue-700' : 'text-slate-500'
+        "
+        @click="activeTab = 'tasks'"
+      >
+        Tareas
+      </button>
+      <button
+        v-if="auth.profile?.role === 'administrator'"
+        class="px-4 py-3 font-medium"
+        :class="
+          activeTab === 'administration'
+            ? 'border-b-2 border-blue-600 text-blue-700'
+            : 'text-slate-500'
+        "
+        @click="activeTab = 'administration'"
+      >
+        Gestión administrativa
+      </button>
+    </div>
+    <p v-if="error" class="mt-4 text-red-600">{{ error }}</p>
+    <p v-if="message" class="mt-4 text-green-700">{{ message }}</p>
+    <div v-if="activeTab === 'content'" class="mt-6 grid gap-6 lg:grid-cols-2">
+      <form class="panel space-y-3" @submit.prevent="createCourse">
+        <h2 class="font-semibold">Crear curso</h2>
+        <label class="label"
+          >Nombre<input v-model="courseName" class="field" placeholder="Álgebra" /></label
+        ><label class="label"
+          >Descripción<textarea v-model="courseDescription" class="field" /></label
+        ><button class="button" :disabled="busy">Crear curso</button>
+      </form>
+      <div class="panel space-y-4">
+        <form class="space-y-3" @submit.prevent="createTopic">
+          <h2 class="font-semibold">Crear tema</h2>
+          <label class="label"
+            >Curso<select v-model="selectedCourseId" class="field">
+              <option value="">Selecciona un curso</option>
+              <option v-for="course in courses" :key="course.id" :value="course.id">
+                {{ course.name }}
+              </option>
+            </select></label
+          ><label class="label"
+            >Nombre<input v-model="topicName" class="field" placeholder="Ecuaciones" /></label
+          ><button class="button" :disabled="!selectedCourseId">Crear tema</button>
+        </form>
+        <div class="border-t border-slate-200 pt-4">
+          <h3 class="text-sm font-semibold text-slate-800">Temas disponibles</h3>
+          <p v-if="!selectedCourseId" class="mt-2 text-sm text-slate-500">
+            Selecciona un curso para ver sus temas.
+          </p>
+          <p v-else-if="!topics.length" class="mt-2 text-sm text-slate-500">
+            Este curso todavía no tiene temas.
+          </p>
+          <ul v-else class="mt-2 space-y-1 text-sm text-slate-700">
+            <li v-for="topic in topics" :key="topic.id" class="rounded-md bg-slate-50 px-3 py-2">
+              {{ topic.name }}
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <form
+      v-else-if="activeTab === 'exercises'"
+      class="panel mt-6 max-w-3xl space-y-4"
+      @submit.prevent="createExercise"
+    >
+      <h2 class="text-xl font-semibold">Crear ejercicio</h2>
+      <label class="label"
+        >Curso<select v-model="selectedCourseId" class="field">
+          <option value="">Selecciona un curso</option>
+          <option v-for="course in courses" :key="course.id" :value="course.id">
+            {{ course.name }}
+          </option>
+        </select></label
+      ><label class="label"
+        >Tema<select v-model="selectedTopicId" class="field" :disabled="!selectedCourseId">
+          <option value="">Selecciona un tema</option>
+          <option v-for="topic in topics" :key="topic.id" :value="topic.id">
+            {{ topic.name }}
+          </option>
+        </select></label
+      ><label class="label">Título<input v-model="exerciseTitle" class="field" /></label
+      ><label class="label"
+        >Enunciado LaTeX<textarea v-model="statementLatex" class="field min-h-28" /></label
+      ><label class="label"
+        >Explicación LaTeX<textarea v-model="explanationLatex" class="field min-h-36" /></label
+      ><label class="label"
+        >Dificultad<input
+          v-model.number="difficulty"
+          class="field"
+          type="number"
+          min="1"
+          max="5" /></label
+      ><label class="label"
+        >Respuesta LaTeX (opcional)<textarea v-model="answerLatex" class="field" /></label
+      ><button class="button" :disabled="!selectedTopicId">Crear y publicar ejercicio</button>
+    </form>
+    <TasksManagementPanel v-else-if="activeTab === 'tasks'" />
+    <div v-else class="mt-6">
+      <div class="flex items-end justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold">Gestión administrativa</h2>
+          <p class="mt-1 text-slate-600">
+            Resumen agregado de la plataforma. No se muestran datos personales.
+          </p>
+        </div>
+        <button class="button-secondary" :disabled="metricsLoading" @click="loadMetrics">
+          Actualizar
+        </button>
+      </div>
+      <div class="panel mt-6 max-w-2xl">
+        <h3 class="text-lg font-semibold">Convertir cuenta a docente</h3>
+        <p class="mt-1 text-slate-600">
+          La cuenta debe existir y tener actualmente el rol de estudiante.
+        </p>
+        <form class="mt-4 flex flex-col gap-3 sm:flex-row" @submit.prevent="promoteTeacher">
+          <label class="sr-only" for="teacher-email">Correo de la cuenta</label>
+          <input
+            id="teacher-email"
+            v-model="teacherEmail"
+            class="field mt-0"
+            type="email"
+            placeholder="correo@ejemplo.com"
+          />
+          <button class="button shrink-0" :disabled="promoting">
+            {{ promoting ? 'Convirtiendo…' : 'Convertir a docente' }}
+          </button>
+        </form>
+        <p v-if="promotionError" class="mt-3 text-sm text-red-600">{{ promotionError }}</p>
+        <p v-if="promotionMessage" class="mt-3 text-sm text-green-700">{{ promotionMessage }}</p>
+      </div>
+      <StatusMessage class="mt-5" :loading="metricsLoading" :error="metricsError" />
+      <div v-if="metrics" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <article
+          v-for="item in [
+            { label: 'Estudiantes registrados', value: metrics.registeredStudents },
+            { label: 'Docentes registrados', value: metrics.registeredTeachers },
+            { label: 'Cursos publicados', value: metrics.publishedCourses },
+            { label: 'Temas creados', value: metrics.topics },
+            { label: 'Ejercicios publicados', value: metrics.publishedExercises },
+            { label: 'Tareas asignadas', value: metrics.assignedTasks },
+            { label: 'Trabajos guardados', value: metrics.savedSubmissions },
+            { label: 'Correcciones pendientes', value: metrics.pendingReviews },
+            { label: 'Correcciones publicadas', value: metrics.publishedRevisions },
+          ]"
+          :key="item.label"
+          class="panel p-5"
+        >
+          <p class="text-sm font-medium text-slate-600">{{ item.label }}</p>
+          <p class="mt-2 text-4xl font-bold text-blue-700">{{ item.value }}</p>
+        </article>
+      </div>
+    </div>
+  </section>
+</template>

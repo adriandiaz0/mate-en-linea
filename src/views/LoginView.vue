@@ -1,0 +1,98 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { authService } from '@/services/auth.service'
+import { signInSchema, signUpSchema } from '@/validations/auth'
+
+const router = useRouter()
+const route = useRoute()
+const mode = ref<'signIn' | 'signUp' | 'reset'>('signIn')
+const email = ref('')
+const password = ref('')
+const firstName = ref('')
+const lastName = ref('')
+const error = ref('')
+const busy = ref(false)
+const message = ref('')
+async function submit() {
+  error.value = ''
+  message.value = ''
+  try {
+    busy.value = true
+    if (mode.value === 'signIn') {
+      const input = signInSchema.parse({ email: email.value, password: password.value })
+      await authService.signIn(input.email, input.password)
+      await router.push(typeof route.query.redirect === 'string' ? route.query.redirect : '/')
+    } else if (mode.value === 'signUp') {
+      const input = signUpSchema.parse({
+        email: email.value,
+        password: password.value,
+        firstName: firstName.value,
+        lastName: lastName.value || undefined,
+      })
+      await authService.signUp(input.email, input.password, input.firstName, input.lastName)
+      message.value = 'Revisa tu correo para confirmar la cuenta.'
+    } else {
+      const input = signInSchema.pick({ email: true }).parse({ email: email.value })
+      await authService.requestPasswordReset(input.email)
+      message.value = 'Si existe una cuenta con ese correo, recibirás un enlace de recuperación.'
+    }
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'No fue posible completar la operación.'
+  } finally {
+    busy.value = false
+  }
+}
+</script>
+<template>
+  <section class="page max-w-md">
+    <div class="panel">
+      <h1 class="text-2xl font-bold">
+        {{
+          mode === 'signIn'
+            ? 'Iniciar sesión'
+            : mode === 'signUp'
+              ? 'Crear cuenta'
+              : 'Recuperar contraseña'
+        }}
+      </h1>
+      <form class="mt-6 space-y-4" @submit.prevent="submit">
+        <template v-if="mode === 'signUp'"
+          ><label class="label"
+            >Nombre<input v-model="firstName" class="field" autocomplete="given-name" /></label
+          ><label class="label"
+            >Apellido<input
+              v-model="lastName"
+              class="field"
+              autocomplete="family-name" /></label></template
+        ><label class="label"
+          >Correo<input v-model="email" class="field" type="email" autocomplete="email" /></label
+        ><label v-if="mode !== 'reset'" class="label"
+          >Contraseña<input
+            v-model="password"
+            class="field"
+            type="password"
+            autocomplete="current-password"
+        /></label>
+        <p v-if="error" class="text-sm text-red-600">{{ error }}</p>
+        <p v-if="message" class="text-sm text-green-700">{{ message }}</p>
+        <button class="button w-full" :disabled="busy">
+          {{
+            busy
+              ? 'Procesando…'
+              : mode === 'signIn'
+                ? 'Entrar'
+                : mode === 'signUp'
+                  ? 'Registrarme'
+                  : 'Enviar enlace'
+          }}
+        </button>
+      </form>
+      <div class="mt-4 flex gap-4 text-sm text-blue-700">
+        <button v-if="mode !== 'signIn'" @click="mode = 'signIn'">Entrar</button
+        ><button v-if="mode !== 'signUp'" @click="mode = 'signUp'">Registrarme</button
+        ><button v-if="mode !== 'reset'" @click="mode = 'reset'">Olvidé mi contraseña</button>
+      </div>
+    </div>
+  </section>
+</template>
