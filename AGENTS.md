@@ -49,3 +49,9 @@ Mate is a Vue 3 educational mathematics platform. Learners browse published cour
 - The `main` branch is the stable branch prepared for releases. Develop changes on `dev` or feature branches created from it.
 - Every commit message must be written in Spanish and clearly explain the functional and technical changes included. Do not use generic messages such as "update" or "fix".
 - Before committing, review the staged diff and run the relevant quality checks for the changed files.
+
+## Netlify deployment
+
+- Netlify builds the site with `npm run build` and publishes the `dist` directory, as defined in `netlify.toml`.
+- Configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as site environment variables in the Netlify UI, CLI, or API. Never commit their production values or declare them in `netlify.toml`.
+- Keep the SPA rewrite from `/*` to `/index.html` so Vue Router routes load correctly on direct navigation.
