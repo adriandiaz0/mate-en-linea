@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import LatexBlock from '@/components/LatexBlock.vue'
 import StatusMessage from '@/components/StatusMessage.vue'
 import TasksManagementPanel from '@/modules/tasks/TasksManagementPanel.vue'
 import { adminService } from '@/services/admin.service'
@@ -39,6 +40,9 @@ const statementLatex = ref('')
 const explanationLatex = ref('')
 const difficulty = ref(1)
 const answerLatex = ref('')
+const selectedTopic = computed(() =>
+  topics.value.find((topic) => topic.id === selectedTopicId.value),
+)
 async function loadCourses() {
   try {
     courses.value = await coursesService.listCourses()
@@ -224,42 +228,82 @@ async function createExercise() {
         </div>
       </div>
     </div>
-    <form
-      v-else-if="activeTab === 'exercises'"
-      class="panel mt-6 max-w-3xl space-y-4"
-      @submit.prevent="createExercise"
-    >
-      <h2 class="text-xl font-semibold">Crear ejercicio</h2>
-      <label class="label"
-        >Curso<select v-model="selectedCourseId" class="field">
-          <option value="">Selecciona un curso</option>
-          <option v-for="course in courses" :key="course.id" :value="course.id">
-            {{ course.name }}
-          </option>
-        </select></label
-      ><label class="label"
-        >Tema<select v-model="selectedTopicId" class="field" :disabled="!selectedCourseId">
-          <option value="">Selecciona un tema</option>
-          <option v-for="topic in topics" :key="topic.id" :value="topic.id">
-            {{ topic.name }}
-          </option>
-        </select></label
-      ><label class="label">Título<input v-model="exerciseTitle" class="field" /></label
-      ><label class="label"
-        >Enunciado LaTeX<textarea v-model="statementLatex" class="field min-h-28" /></label
-      ><label class="label"
-        >Explicación LaTeX<textarea v-model="explanationLatex" class="field min-h-36" /></label
-      ><label class="label"
-        >Dificultad<input
-          v-model.number="difficulty"
-          class="field"
-          type="number"
-          min="1"
-          max="5" /></label
-      ><label class="label"
-        >Respuesta LaTeX (opcional)<textarea v-model="answerLatex" class="field" /></label
-      ><button class="button" :disabled="!selectedTopicId">Crear y publicar ejercicio</button>
-    </form>
+    <div v-else-if="activeTab === 'exercises'" class="mt-6 grid gap-6 xl:grid-cols-2">
+      <form class="panel space-y-4" @submit.prevent="createExercise">
+        <h2 class="text-xl font-semibold">Crear ejercicio</h2>
+        <label class="label"
+          >Curso<select v-model="selectedCourseId" class="field">
+            <option value="">Selecciona un curso</option>
+            <option v-for="course in courses" :key="course.id" :value="course.id">
+              {{ course.name }}
+            </option>
+          </select></label
+        ><label class="label"
+          >Tema<select v-model="selectedTopicId" class="field" :disabled="!selectedCourseId">
+            <option value="">Selecciona un tema</option>
+            <option v-for="topic in topics" :key="topic.id" :value="topic.id">
+              {{ topic.name }}
+            </option>
+          </select></label
+        ><label class="label">Título<input v-model="exerciseTitle" class="field" /></label
+        ><label class="label"
+          >Enunciado LaTeX<textarea v-model="statementLatex" class="field min-h-28" /></label
+        ><label class="label"
+          >Explicación LaTeX<textarea v-model="explanationLatex" class="field min-h-36" /></label
+        ><label class="label"
+          >Dificultad<input
+            v-model.number="difficulty"
+            class="field"
+            type="number"
+            min="1"
+            max="5" /></label
+        ><label class="label"
+          >Respuesta LaTeX (opcional)<textarea v-model="answerLatex" class="field" /></label
+        ><button class="button" :disabled="!selectedTopicId">Crear y publicar ejercicio</button>
+      </form>
+
+      <aside class="panel h-fit xl:sticky xl:top-6" aria-label="Previsualización del ejercicio">
+        <p class="text-sm font-medium text-blue-700">Previsualización</p>
+        <p class="mt-1 text-sm text-slate-600">Así se mostrará el ejercicio antes de publicarlo.</p>
+        <div class="mt-5 rounded-xl bg-slate-50 p-5">
+          <p class="text-sm text-slate-500">
+            {{ selectedTopic?.name ?? 'Tema sin seleccionar' }} · Nivel {{ difficulty }}/5
+          </p>
+          <h2 class="mt-2 text-2xl font-bold text-slate-900">
+            {{ exerciseTitle || 'Título del ejercicio' }}
+          </h2>
+          <section class="mt-5 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+            <h3 class="font-semibold text-slate-900">Enunciado</h3>
+            <LatexBlock
+              v-if="statementLatex"
+              class="mt-4 text-slate-900"
+              :source="statementLatex"
+            />
+            <p v-else class="mt-3 text-sm text-slate-500">
+              Escribe el enunciado en LaTeX para previsualizarlo aquí.
+            </p>
+          </section>
+          <section class="mt-6">
+            <h3 class="text-lg font-semibold text-slate-900">Explicación</h3>
+            <LatexBlock
+              v-if="explanationLatex"
+              class="mt-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200"
+              :source="explanationLatex"
+            />
+            <p v-else class="mt-3 text-sm text-slate-500">
+              La explicación aparecerá aquí al escribirla.
+            </p>
+          </section>
+          <section v-if="answerLatex" class="mt-6">
+            <h3 class="text-lg font-semibold text-slate-900">Respuesta</h3>
+            <LatexBlock
+              class="mt-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200"
+              :source="answerLatex"
+            />
+          </section>
+        </div>
+      </aside>
+    </div>
     <TasksManagementPanel v-else-if="activeTab === 'tasks'" />
     <div v-else class="mt-6">
       <div class="flex items-end justify-between gap-4">
