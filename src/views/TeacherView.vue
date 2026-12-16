@@ -43,6 +43,14 @@ const answerLatex = ref('')
 const selectedTopic = computed(() =>
   topics.value.find((topic) => topic.id === selectedTopicId.value),
 )
+const clearExerciseForm = () => {
+  exerciseTitle.value = ''
+  statementLatex.value = ''
+  explanationLatex.value = ''
+  difficulty.value = 1
+  answerLatex.value = ''
+  error.value = ''
+}
 async function loadCourses() {
   try {
     courses.value = await coursesService.listCourses()
@@ -136,6 +144,7 @@ async function createExercise() {
     const exercise = await coursesService.createExercise(input)
     if (!exercise) throw new Error('Supabase no devolvió el ejercicio creado.')
     taskContent.invalidateAvailableExercises()
+    clearExerciseForm()
     message.value = `Ejercicio “${exercise.title}” creado y publicado.`
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'No se pudo crear el ejercicio.'
@@ -258,8 +267,12 @@ async function createExercise() {
             min="1"
             max="5" /></label
         ><label class="label"
-          >Respuesta LaTeX (opcional)<textarea v-model="answerLatex" class="field" /></label
-        ><button class="button" :disabled="!selectedTopicId">Crear y publicar ejercicio</button>
+          >Respuesta LaTeX (opcional)<textarea v-model="answerLatex" class="field" />
+        </label>
+        <div class="flex flex-wrap gap-3">
+          <button class="button" :disabled="!selectedTopicId">Crear y publicar ejercicio</button>
+          <button class="button-secondary" type="button" @click="clearExerciseForm">Limpiar</button>
+        </div>
       </form>
 
       <aside class="panel h-fit xl:sticky xl:top-6" aria-label="Previsualización del ejercicio">
