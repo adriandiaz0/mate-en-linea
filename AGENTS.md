@@ -33,8 +33,13 @@ Mate is a Vue 3 educational mathematics platform. Learners browse published cour
 - Validate every untrusted input with Zod before service calls. Database constraints and RLS remain mandatory safeguards.
 - Use only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in browser code.
 - Do not bypass RLS from the client. Privileged work belongs in reviewed Edge Functions or secure server code.
+- Never place passwords, API keys, tokens, private keys, or other secrets in source code, logs, or user-facing messages. Use environment variables for configuration.
+- Do not read credential files or secret stores without explicit authorization. Never commit or push `.env` files.
 - Role checks are advisory in the UI; PostgreSQL RLS is the authority. Do not make authorization decisions from `user_metadata`.
 - Before schema changes, inspect the remote schema. Apply DDL as a Supabase migration, then generate types and run security advisors.
+- Use parameterized Supabase queries or RPC arguments; do not concatenate untrusted input into SQL.
+- Apply least privilege to database roles, RLS policies, RPCs, and storage access. Do not modify production databases without explicit user authorization.
+- Do not execute `DELETE`, `DROP`, or `TRUNCATE` statements without explicit user authorization and a verified, narrow target.
 - Keep privileged task-publication functions in the `private` schema with explicit authorization checks and a fixed `search_path`. Public RPC wrappers must use `security invoker`, must be inaccessible to `anon`, and may expose only the minimum student fields needed for assignment.
 
 ## Error handling and quality
@@ -43,6 +48,14 @@ Mate is a Vue 3 educational mathematics platform. Learners browse published cour
 - Always handle loading, empty, and error states for remote data.
 - Run `npm run typecheck`, `npm run lint`, and `npm run build` before completion. Format with `npm run format`.
 - Do not delete, rename, or weaken RLS policies without explicit approval.
+- Do not install dependencies or disable security controls without explicit user authorization.
+- Before each deployment, review applicable dependency and configuration vulnerabilities.
+
+## Infrastructure and audits
+
+- Do not modify production servers, disable SSL certificates, or send project information to external services without explicit user authorization.
+- Report discovered vulnerabilities and classify them by severity.
+- Request approval before applying critical security corrections.
 
 ## Git workflow
 
