@@ -63,6 +63,7 @@ Mate is a Vue 3 educational mathematics platform. Learners browse published cour
 - Every commit message must be written in Spanish and clearly explain the functional and technical changes included. Do not use generic messages such as "update" or "fix".
 - Before committing, review the staged diff and run the relevant quality checks for the changed files.
 - Do not push commits, merge branches into a remote branch, or trigger a remote deployment unless the user explicitly requests it in the current conversation.
+- When the user authorizes publishing the same changes to both branches, push to `dev` first, then fast-forward `main` from `dev`, and finally push `main`.
 
 ## Netlify deployment
 
