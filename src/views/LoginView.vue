@@ -6,7 +6,9 @@ import { signInSchema, signUpSchema } from '@/validations/auth'
 
 const router = useRouter()
 const route = useRoute()
-const mode = ref<'signIn' | 'signUp' | 'reset'>('signIn')
+const mode = ref<'signIn' | 'signUp' | 'reset'>(
+  route.query.mode === 'sign-up' ? 'signUp' : 'signIn',
+)
 const email = ref('')
 const password = ref('')
 const firstName = ref('')

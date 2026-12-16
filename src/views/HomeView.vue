@@ -36,6 +36,9 @@ onMounted(async () => {
           Explora cursos, resuelve ejercicios explicados paso a paso y descubre que cada problema
           tiene una historia clara.
         </p>
+        <p class="mt-6 max-w-xl text-lg leading-8 text-slate-300">
+          Al registrarte podrás acceder a ejercicios más difíciles y seguir avanzando en cada área.
+        </p>
         <div class="mt-8 flex flex-wrap gap-3">
           <a class="button bg-blue-400 text-slate-950 hover:bg-blue-300" href="#courses"
             >Explorar cursos</a
@@ -43,6 +46,10 @@ onMounted(async () => {
             class="button-secondary border-slate-600 bg-transparent text-white hover:bg-slate-800"
             to="/exercises/4be20836-6f07-4dd4-abd8-4662091b9143"
             >Probar un ejercicio</RouterLink
+          ><RouterLink
+            class="button-secondary border-blue-300 bg-blue-100 text-blue-950 hover:bg-white"
+            to="/login?mode=sign-up"
+            >Regístrate</RouterLink
           >
         </div>
         <dl class="mt-10 flex gap-8 text-sm">
