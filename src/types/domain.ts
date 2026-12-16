@@ -87,6 +87,14 @@ export interface TaskAssignment {
   due_at: string | null
   notes: string | null
 }
+export interface AssignedTaskExercise extends Exercise {
+  position: number
+}
+export interface StudentTaskAssignment extends TaskAssignment {
+  task: Pick<Task, 'id' | 'title' | 'description' | 'due_at'>
+  exercises: AssignedTaskExercise[]
+  submissionStatus: TaskSubmission['status'] | null
+}
 export interface TaskSubmission {
   id: string
   assignment_id: string
@@ -105,6 +113,7 @@ export interface TaskRevision {
 }
 export interface ReviewSubmission extends TaskSubmission {
   taskTitle: string
+  studentName: string
 }
 export interface AdministrationMetrics {
   registeredStudents: number

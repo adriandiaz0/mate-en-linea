@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { authService } from '@/services/auth.service'
+import { getErrorMessage } from '@/utils/error-message'
 import { signInSchema, signUpSchema } from '@/validations/auth'
 
 const router = useRouter()
@@ -40,7 +41,7 @@ async function submit() {
       message.value = 'Si existe una cuenta con ese correo, recibirás un enlace de recuperación.'
     }
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'No fue posible completar la operación.'
+    error.value = getErrorMessage(e, 'No fue posible completar la operación.')
   } finally {
     busy.value = false
   }

@@ -1,9 +1,10 @@
 import { supabase } from '@/lib/supabase'
 import type {
+  AssignedTaskExercise,
   Exercise,
   AssignableStudent,
   ReviewSubmission,
-  TaskAssignment,
+  StudentTaskAssignment,
   TaskExerciseOption,
   TaskRevision,
   TaskSubmission,
@@ -27,6 +28,15 @@ interface TaskTopicRow {
 }
 interface TaskExerciseRow extends Exercise {
   topic: OneOrMany<TaskTopicRow>
+}
+interface AssignedExerciseRow {
+  task_id: string
+  position: number
+  exercise: OneOrMany<Exercise>
+}
+interface SubmissionStatusRow {
+  assignment_id: string
+  status: TaskSubmission['status']
 }
 
 const firstRelation = <T>(value: OneOrMany<T>): T | null =>
@@ -123,14 +133,68 @@ export const tasksService = {
     check(error)
     return data
   },
-  async listMyAssignments(userId: string): Promise<TaskAssignment[]> {
-    const { data, error } = await supabase
+  async listMyAssignments(userId: string): Promise<StudentTaskAssignment[]> {
+    const { data: assignments, error: assignmentsError } = await supabase
       .from('task_assignments')
       .select('*')
       .eq('student_id', userId)
       .order('due_at')
-    check(error)
-    return data ?? []
+    check(assignmentsError)
+    if (!assignments?.length) return []
+
+    const taskIds = [...new Set(assignments.map((assignment) => assignment.task_id))]
+    const assignmentIds = assignments.map((assignment) => assignment.id)
+    const [
+      { data: tasks, error: tasksError },
+      { data: taskExercises, error: exercisesError },
+      { data: submissions, error: submissionsError },
+    ] = await Promise.all([
+      supabase.from('tasks').select('id,title,description,due_at').in('id', taskIds),
+      supabase
+        .from('task_exercises')
+        .select(
+          'task_id,position,exercise:exercises(id,topic_id,title,statement_latex,explanation_latex,difficulty,answer_latex,published)',
+        )
+        .in('task_id', taskIds)
+        .order('position'),
+      supabase
+        .from('task_submissions')
+        .select('assignment_id,status')
+        .in('assignment_id', assignmentIds),
+    ])
+    check(tasksError)
+    check(exercisesError)
+    check(submissionsError)
+
+    const taskById = new Map((tasks ?? []).map((task) => [task.id, task]))
+    const submissionStatusByAssignment = new Map(
+      ((submissions ?? []) as SubmissionStatusRow[]).map((submission) => [
+        submission.assignment_id,
+        submission.status,
+      ]),
+    )
+    const exercisesByTask = new Map<string, AssignedTaskExercise[]>()
+    for (const row of (taskExercises ?? []) as AssignedExerciseRow[]) {
+      const exercise = firstRelation(row.exercise)
+      if (!exercise) continue
+      const current = exercisesByTask.get(row.task_id) ?? []
+      current.push({ ...exercise, position: row.position })
+      exercisesByTask.set(row.task_id, current)
+    }
+
+    return assignments.flatMap((assignment) => {
+      const task = taskById.get(assignment.task_id)
+      return task
+        ? [
+            {
+              ...assignment,
+              task,
+              exercises: exercisesByTask.get(assignment.task_id) ?? [],
+              submissionStatus: submissionStatusByAssignment.get(assignment.id) ?? null,
+            },
+          ]
+        : []
+    })
   },
   async getSubmission(assignmentId: string): Promise<TaskSubmission | null> {
     const { data, error } = await supabase
@@ -158,11 +222,15 @@ export const tasksService = {
     return data
   },
   async requestReview(id: string) {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('task_submissions')
       .update({ status: 'under_review', requested_review_at: new Date().toISOString() })
       .eq('id', id)
+      .select('id,status')
+      .single()
     check(error)
+    if (!data) throw new Error('No se pudo confirmar la solicitud de corrección.')
+    return data
   },
   async listRevisions(submissionId: string): Promise<TaskRevision[]> {
     const { data, error } = await supabase
@@ -184,23 +252,37 @@ export const tasksService = {
     const assignmentIds = submissions.map((submission) => submission.assignment_id)
     const { data: assignments, error: assignmentsError } = await supabase
       .from('task_assignments')
-      .select('id,task_id')
+      .select('id,task_id,student_id')
       .in('id', assignmentIds)
     check(assignmentsError)
     const taskIds = [...new Set((assignments ?? []).map((assignment) => assignment.task_id))]
-    const { data: tasks, error: tasksError } = await supabase
-      .from('tasks')
-      .select('id,title')
-      .in('id', taskIds)
+    const [{ data: tasks, error: tasksError }, { data: students, error: studentsError }] =
+      await Promise.all([
+        supabase.from('tasks').select('id,title').in('id', taskIds),
+        supabase.rpc('get_assignable_students'),
+      ])
     check(tasksError)
+    check(studentsError)
     const taskByAssignment = new Map(
       (assignments ?? []).map((assignment) => [assignment.id, assignment.task_id]),
     )
+    const studentByAssignment = new Map(
+      (assignments ?? []).map((assignment) => [assignment.id, assignment.student_id]),
+    )
     const titleByTask = new Map((tasks ?? []).map((task) => [task.id, task.title]))
+    const studentNameById = new Map(
+      ((students ?? []) as AssignableStudent[]).map((student) => [
+        student.id,
+        [student.first_name, student.last_name].filter(Boolean).join(' '),
+      ]),
+    )
     return submissions.map((submission) => ({
       ...submission,
       taskTitle:
         titleByTask.get(taskByAssignment.get(submission.assignment_id) ?? '') ?? 'Tarea sin título',
+      studentName:
+        studentNameById.get(studentByAssignment.get(submission.assignment_id) ?? '') ??
+        'Estudiante asignado',
     }))
   },
   async addRevision(input: {

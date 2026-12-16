@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { z } from 'zod'
 import { supabase } from '@/lib/supabase'
 import { useRouter } from 'vue-router'
+import { getErrorMessage } from '@/utils/error-message'
 
 const router = useRouter()
 const password = ref('')
@@ -11,7 +12,10 @@ const error = ref('')
 const message = ref('')
 const busy = ref(false)
 const passwordSchema = z
-  .object({ password: z.string().min(8), confirmation: z.string() })
+  .object({
+    password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres.'),
+    confirmation: z.string(),
+  })
   .refine((value) => value.password === value.confirmation, {
     path: ['confirmation'],
     message: 'Las contraseñas no coinciden.',
@@ -29,8 +33,7 @@ async function submit() {
     message.value = 'Tu contraseña fue actualizada. Ya puedes iniciar sesión.'
     await router.push('/login')
   } catch (e) {
-    error.value =
-      e instanceof Error ? e.message : 'El enlace de recuperación no es válido o ya venció.'
+    error.value = getErrorMessage(e, 'El enlace de recuperación no es válido o ya venció.')
   } finally {
     busy.value = false
   }

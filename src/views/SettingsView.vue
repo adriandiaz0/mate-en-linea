@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
+import { getErrorMessage } from '@/utils/error-message'
 import { profileSettingsSchema } from '@/validations/auth'
 
 const auth = useAuthStore()
@@ -49,8 +50,7 @@ const saveProfile = async () => {
     await auth.updateProfile(input)
     message.value = 'Tus datos personales fueron actualizados.'
   } catch (caughtError) {
-    error.value =
-      caughtError instanceof Error ? caughtError.message : 'No fue posible actualizar tus datos.'
+    error.value = getErrorMessage(caughtError, 'No fue posible actualizar tus datos.')
   } finally {
     saving.value = false
   }

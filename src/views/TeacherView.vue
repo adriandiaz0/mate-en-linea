@@ -7,6 +7,7 @@ import { adminService } from '@/services/admin.service'
 import { coursesService } from '@/services/courses.service'
 import { useAuthStore } from '@/stores/auth'
 import { useTaskContentStore } from '@/stores/task-content'
+import { getErrorMessage } from '@/utils/error-message'
 import {
   courseSchema,
   exerciseSchema,
@@ -88,7 +89,7 @@ async function promoteTeacher() {
     promotionMessage.value = 'La cuenta fue convertida a docente.'
     await loadMetrics()
   } catch (e) {
-    promotionError.value = e instanceof Error ? e.message : 'No fue posible convertir la cuenta.'
+    promotionError.value = getErrorMessage(e, 'No fue posible convertir la cuenta.')
   } finally {
     promoting.value = false
   }
@@ -112,7 +113,7 @@ async function createCourse() {
     courseDescription.value = ''
     message.value = `Curso “${course.name}” creado.`
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'No se pudo crear el curso.'
+    error.value = getErrorMessage(e, 'No se pudo crear el curso.')
   } finally {
     busy.value = false
   }
@@ -127,7 +128,7 @@ async function createTopic() {
     topicName.value = ''
     message.value = `Tema “${topic.name}” creado.`
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'No se pudo crear el tema.'
+    error.value = getErrorMessage(e, 'No se pudo crear el tema.')
   }
 }
 async function createExercise() {
@@ -147,7 +148,7 @@ async function createExercise() {
     clearExerciseForm()
     message.value = `Ejercicio “${exercise.title}” creado y publicado.`
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'No se pudo crear el ejercicio.'
+    error.value = getErrorMessage(e, 'No se pudo crear el ejercicio.')
   }
 }
 </script>

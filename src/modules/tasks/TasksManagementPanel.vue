@@ -6,6 +6,7 @@ import { tasksService } from '@/services/tasks.service'
 import { adminService } from '@/services/admin.service'
 import { useAuthStore } from '@/stores/auth'
 import { useTaskContentStore } from '@/stores/task-content'
+import { getErrorMessage } from '@/utils/error-message'
 import type {
   AdminTaskSummary,
   AssignableStudent,
@@ -150,8 +151,7 @@ const publishTask = async () => {
     publicationTask.value = null
     await loadCreatedTasks()
   } catch (error) {
-    publicationError.value =
-      error instanceof Error ? error.message : 'No fue posible publicar la tarea.'
+    publicationError.value = getErrorMessage(error, 'No fue posible publicar la tarea.')
   } finally {
     publicationLoading.value = false
   }
@@ -186,7 +186,7 @@ const createTask = async () => {
     selectedExerciseIds.value = []
     await loadCreatedTasks()
   } catch (error) {
-    taskError.value = error instanceof Error ? error.message : 'No fue posible crear la tarea.'
+    taskError.value = getErrorMessage(error, 'No fue posible crear la tarea.')
   } finally {
     creatingTask.value = false
   }
@@ -218,10 +218,13 @@ const publishCorrection = async () => {
       ...input,
     })
     correctionMessage.value = 'La corrección fue publicada para el estudiante.'
+    selectedReview.value = null
+    correctionLatex.value = ''
+    teacherFeedback.value = ''
+    score.value = undefined
     await loadReviews()
   } catch (error) {
-    correctionError.value =
-      error instanceof Error ? error.message : 'No fue posible publicar la corrección.'
+    correctionError.value = getErrorMessage(error, 'No fue posible publicar la corrección.')
   } finally {
     publishingCorrection.value = false
   }
@@ -359,6 +362,9 @@ const publishCorrection = async () => {
               : undefined
           "
         />
+        <p v-if="correctionMessage" class="mt-4 text-sm text-green-700">
+          {{ correctionMessage }}
+        </p>
         <div v-if="reviewItems.length" class="mt-4 grid gap-5 lg:grid-cols-[200px_1fr]">
           <div class="space-y-2">
             <button
@@ -372,8 +378,9 @@ const publishCorrection = async () => {
               "
               @click="selectReview(review)"
             >
-              <span class="block font-medium">{{ review.taskTitle }}</span
-              ><span class="mt-1 block text-xs text-slate-500">{{
+              <span class="block font-medium">{{ review.taskTitle }}</span>
+              <span class="mt-1 block text-sm text-slate-600">{{ review.studentName }}</span>
+              <span class="mt-1 block text-xs text-slate-500">{{
                 review.status === 'draft'
                   ? 'Guardado'
                   : review.status === 'under_review'
@@ -384,6 +391,9 @@ const publishCorrection = async () => {
           </div>
           <div v-if="selectedReview" class="rounded-xl bg-slate-50 p-4">
             <h3 class="font-semibold">Solución del estudiante</h3>
+            <p class="mt-1 text-sm text-slate-600">
+              Entregado por: {{ selectedReview.studentName }}
+            </p>
             <LatexBlock
               v-if="selectedReview.content_latex"
               class="mt-3 rounded-lg bg-white p-3"
@@ -414,7 +424,6 @@ const publishCorrection = async () => {
                   max="100"
               /></label>
               <p v-if="correctionError" class="text-sm text-red-600">{{ correctionError }}</p>
-              <p v-if="correctionMessage" class="text-sm text-green-700">{{ correctionMessage }}</p>
               <button class="button" :disabled="publishingCorrection">
                 {{ publishingCorrection ? 'Publicando…' : 'Publicar corrección' }}
               </button>
