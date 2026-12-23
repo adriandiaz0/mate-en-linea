@@ -48,9 +48,13 @@ async function submit() {
 }
 </script>
 <template>
-  <section class="page max-w-md">
-    <div class="panel">
-      <h1 class="text-2xl font-bold">
+  <section class="page flex min-h-[calc(100vh-76px)] max-w-md items-center py-12">
+    <div class="panel relative w-full overflow-hidden">
+      <div class="absolute -right-10 -top-10 h-28 w-28 rounded-full bg-[var(--sun)]/25"></div>
+      <p class="relative text-xs font-bold uppercase tracking-[0.16em] text-[var(--teal)]">
+        Mate · tu espacio de práctica
+      </p>
+      <h1 class="display-type relative mt-2 text-4xl font-bold">
         {{
           mode === 'signIn'
             ? 'Iniciar sesión'
@@ -59,7 +63,7 @@ async function submit() {
               : 'Recuperar contraseña'
         }}
       </h1>
-      <form class="mt-6 space-y-4" @submit.prevent="submit">
+      <form class="relative mt-6 space-y-4" @submit.prevent="submit">
         <template v-if="mode === 'signUp'"
           ><label class="label"
             >Nombre<input v-model="firstName" class="field" autocomplete="given-name" /></label
@@ -91,7 +95,9 @@ async function submit() {
           }}
         </button>
       </form>
-      <div class="mt-4 flex gap-4 text-sm text-blue-700">
+      <div
+        class="relative mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm font-bold text-[var(--teal)]"
+      >
         <button v-if="mode !== 'signIn'" @click="mode = 'signIn'">Entrar</button
         ><button v-if="mode !== 'signUp'" @click="mode = 'signUp'">Registrarme</button
         ><button v-if="mode !== 'reset'" @click="mode = 'reset'">Olvidé mi contraseña</button>

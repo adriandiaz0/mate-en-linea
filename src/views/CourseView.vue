@@ -32,26 +32,28 @@ onMounted(async () => {
 <template>
   <section class="page">
     <StatusMessage :loading="loading" :error="error" /><template v-if="course"
-      ><div class="overflow-hidden rounded-3xl bg-slate-950 text-white">
+      ><div
+        class="hero-grid overflow-hidden rounded-[2rem] bg-[#16213e] text-white shadow-xl shadow-slate-900/10"
+      >
         <img
-          class="h-48 w-full object-cover opacity-85 sm:h-60"
+          class="h-48 w-full object-cover opacity-70 mix-blend-luminosity sm:h-60"
           :src="banner.src"
           :alt="banner.alt"
         />
         <div class="relative -mt-24 px-6 pb-6 sm:-mt-28 sm:px-8">
-          <p class="font-medium text-blue-200">Curso</p>
-          <h1 class="mt-1 text-3xl font-bold">{{ course.name }}</h1>
+          <p class="font-bold uppercase tracking-[0.16em] text-[#f2b84b]">Curso</p>
+          <h1 class="display-type mt-1 text-4xl font-bold">{{ course.name }}</h1>
           <p v-if="course.description" class="mt-2 text-slate-200">{{ course.description }}</p>
         </div>
       </div>
       <RouterLink class="button-secondary mt-5" to="/courses">← Regresar a cursos</RouterLink>
       <div v-for="topic in topics" :key="topic.id" class="mt-8">
-        <h2 class="text-xl font-semibold">{{ topic.name }}</h2>
+        <h2 class="display-type text-2xl font-bold">{{ topic.name }}</h2>
         <div class="mt-3 grid gap-3">
           <RouterLink
             v-for="exercise in exercises[topic.id]"
             :key="exercise.id"
-            class="panel p-4 hover:border-blue-400"
+            class="panel p-4 transition hover:-translate-y-0.5 hover:border-[var(--teal)]"
             :to="`/exercises/${exercise.id}`"
             ><span class="font-medium">{{ exercise.title }}</span
             ><span class="float-right text-sm text-slate-500"

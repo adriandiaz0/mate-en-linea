@@ -1,12 +1,43 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-ink: #172033;
-  --color-mate: #2563eb;
+  --color-ink: #16213e;
+  --color-mate: #0f766e;
+}
+
+:root {
+  --ink: #16213e;
+  --muted-ink: #56627a;
+  --paper: #f7f4ec;
+  --paper-deep: #ebe4d5;
+  --surface: #fffdf8;
+  --teal: #08756c;
+  --teal-dark: #065c57;
+  --coral: #ee6b4d;
+  --sun: #f2b84b;
+  --line: rgba(22, 33, 62, 0.14);
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  @apply min-h-screen bg-slate-50 text-slate-900 antialiased;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 80% -10%, rgba(242, 184, 75, 0.21), transparent 26rem),
+    radial-gradient(circle at 5% 30%, rgba(8, 117, 108, 0.09), transparent 24rem), var(--paper);
+  color: var(--ink);
+  font-family: 'Avenir Next', Avenir, 'Segoe UI', sans-serif;
+  font-feature-settings:
+    'kern' 1,
+    'liga' 1;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(242, 184, 75, 0.58);
+  color: var(--ink);
 }
 button,
 input,
@@ -14,21 +45,144 @@ textarea,
 select {
   font: inherit;
 }
+button,
+a,
+input,
+textarea,
+select,
+summary {
+  outline-offset: 3px;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 3px solid rgba(238, 107, 77, 0.7);
+}
+
 .page {
-  @apply mx-auto w-full max-w-6xl px-4 py-8 sm:px-6;
+  @apply mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:py-12;
 }
 .panel {
-  @apply rounded-2xl border border-slate-200 bg-white p-6 shadow-sm;
+  border: 1px solid var(--line);
+  background: rgba(255, 253, 248, 0.84);
+  border-radius: 1.25rem;
+  padding: 1.5rem;
+  box-shadow: 0 14px 34px rgba(22, 33, 62, 0.07);
+  backdrop-filter: blur(12px);
+}
+.button,
+.button-secondary {
+  @apply inline-flex items-center justify-center rounded-full px-5 py-2.5 text-sm font-bold transition duration-200 disabled:cursor-not-allowed disabled:opacity-50;
 }
 .button {
-  @apply inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50;
+  background: var(--teal);
+  box-shadow: 0 8px 18px rgba(8, 117, 108, 0.2);
+  color: white;
+}
+.button:hover {
+  background: var(--teal-dark);
+  box-shadow: 0 11px 23px rgba(8, 117, 108, 0.28);
+  transform: translateY(-1px);
 }
 .button-secondary {
-  @apply inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 font-medium text-slate-700 transition hover:bg-slate-50;
+  border: 1px solid var(--line);
+  background: rgba(255, 253, 248, 0.72);
+  color: var(--ink);
+}
+.button-secondary:hover {
+  border-color: rgba(8, 117, 108, 0.45);
+  background: white;
+  transform: translateY(-1px);
 }
 .field {
-  @apply mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100;
+  @apply mt-1 w-full rounded-xl border px-3.5 py-2.5 outline-none transition;
+  border-color: var(--line);
+  background: rgba(255, 255, 255, 0.82);
+}
+.field:focus {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 4px rgba(8, 117, 108, 0.12);
 }
 .label {
-  @apply block text-sm font-medium text-slate-700;
+  @apply block text-sm font-bold;
+  color: var(--ink);
+}
+.display-type {
+  font-family:
+    Iowan Old Style,
+    Baskerville,
+    'Baskerville Old Face',
+    Palatino,
+    serif;
+  letter-spacing: -0.035em;
+}
+.site-header {
+  border-bottom: 1px solid rgba(22, 33, 62, 0.1);
+  background: rgba(247, 244, 236, 0.82);
+  backdrop-filter: blur(18px);
+}
+.site-nav-link {
+  position: relative;
+  color: #46536b;
+  transition: color 180ms ease;
+}
+.site-nav-link:hover,
+.site-nav-link.router-link-active {
+  color: var(--teal-dark);
+}
+.site-nav-link.router-link-active::after {
+  position: absolute;
+  right: 0;
+  bottom: -0.5rem;
+  left: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--coral);
+  content: '';
+}
+.hero-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 2.25rem 2.25rem;
+}
+.float-slow {
+  animation: float-slow 6s ease-in-out infinite;
+}
+.float-delayed {
+  animation: float-slow 7s ease-in-out -2s infinite;
+}
+.reveal-up {
+  animation: reveal-up 650ms both cubic-bezier(0.16, 1, 0.3, 1);
+}
+.reveal-up-delay {
+  animation: reveal-up 650ms 130ms both cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes float-slow {
+  50% {
+    transform: translateY(-9px) rotate(1.5deg);
+  }
+}
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -17,7 +17,8 @@ import {
 import type { AdministrationMetrics, Course, Topic } from '@/types/domain'
 
 const auth = useAuthStore()
-const activeTab = ref<'content' | 'exercises' | 'tasks' | 'administration'>('content')
+const activeSection = ref<'teaching' | 'administration'>('teaching')
+const activeTeachingTab = ref<'content' | 'exercises' | 'tasks'>('content')
 const message = ref('')
 const error = ref('')
 const busy = ref(false)
@@ -94,8 +95,8 @@ async function promoteTeacher() {
     promoting.value = false
   }
 }
-watch(activeTab, (tab) => {
-  if (tab === 'administration') void loadMetrics()
+watch(activeSection, (section) => {
+  if (section === 'administration') void loadMetrics()
 })
 async function createCourse() {
   try {
@@ -154,52 +155,108 @@ async function createExercise() {
 </script>
 <template>
   <section class="page">
-    <h1 class="text-3xl font-bold">Gestión docente</h1>
-    <p class="mt-2 text-slate-600">Crea y organiza el contenido educativo de la plataforma.</p>
-    <div class="mt-6 flex flex-wrap gap-2 border-b border-slate-200">
+    <h1 class="display-type text-4xl font-bold">Gestión</h1>
+    <div
+      v-if="auth.profile?.role === 'administrator'"
+      class="mt-7 inline-flex rounded-2xl border border-[var(--line)] bg-white/60 p-1.5 shadow-sm"
+      role="tablist"
+      aria-label="Áreas de gestión"
+    >
       <button
-        class="px-4 py-3 font-medium"
+        class="rounded-xl px-4 py-2.5 text-sm font-bold transition sm:px-5"
         :class="
-          activeTab === 'content' ? 'border-b-2 border-blue-600 text-blue-700' : 'text-slate-500'
+          activeSection === 'teaching'
+            ? 'bg-[var(--teal)] text-white shadow-md shadow-teal-900/15'
+            : 'text-[var(--muted-ink)] hover:text-[var(--teal-dark)]'
         "
-        @click="activeTab = 'content'"
+        role="tab"
+        :aria-selected="activeSection === 'teaching'"
+        @click="activeSection = 'teaching'"
       >
-        Cursos y temas
+        Gestión docente
       </button>
       <button
-        class="px-4 py-3 font-medium"
+        class="rounded-xl px-4 py-2.5 text-sm font-bold transition sm:px-5"
         :class="
-          activeTab === 'exercises' ? 'border-b-2 border-blue-600 text-blue-700' : 'text-slate-500'
+          activeSection === 'administration'
+            ? 'bg-[var(--teal)] text-white shadow-md shadow-teal-900/15'
+            : 'text-[var(--muted-ink)] hover:text-[var(--teal-dark)]'
         "
-        @click="activeTab = 'exercises'"
-      >
-        Ejercicios
-      </button>
-      <button
-        class="px-4 py-3 font-medium"
-        :class="
-          activeTab === 'tasks' ? 'border-b-2 border-blue-600 text-blue-700' : 'text-slate-500'
-        "
-        @click="activeTab = 'tasks'"
-      >
-        Tareas
-      </button>
-      <button
-        v-if="auth.profile?.role === 'administrator'"
-        class="px-4 py-3 font-medium"
-        :class="
-          activeTab === 'administration'
-            ? 'border-b-2 border-blue-600 text-blue-700'
-            : 'text-slate-500'
-        "
-        @click="activeTab = 'administration'"
+        role="tab"
+        :aria-selected="activeSection === 'administration'"
+        @click="activeSection = 'administration'"
       >
         Gestión administrativa
       </button>
     </div>
+    <div v-if="activeSection === 'teaching'" class="mt-7">
+      <div>
+        <h2 class="display-type text-3xl font-bold">Gestión docente</h2>
+        <p class="mt-2 text-[var(--muted-ink)]">
+          Crea, organiza y acompaña el aprendizaje desde un solo lugar.
+        </p>
+      </div>
+      <div
+        class="mt-5 flex flex-wrap gap-2 border-b border-[var(--line)] pb-3"
+        role="tablist"
+        aria-label="Herramientas docentes"
+      >
+        <button
+          class="rounded-full px-4 py-2 text-sm font-bold transition"
+          :class="
+            activeTeachingTab === 'content'
+              ? 'bg-[var(--ink)] text-white shadow-md shadow-slate-900/15'
+              : 'text-[var(--muted-ink)] hover:bg-white hover:text-[var(--teal-dark)]'
+          "
+          role="tab"
+          :aria-selected="activeTeachingTab === 'content'"
+          @click="activeTeachingTab = 'content'"
+        >
+          Cursos y temas
+        </button>
+        <button
+          class="rounded-full px-4 py-2 text-sm font-bold transition"
+          :class="
+            activeTeachingTab === 'exercises'
+              ? 'bg-[var(--ink)] text-white shadow-md shadow-slate-900/15'
+              : 'text-[var(--muted-ink)] hover:bg-white hover:text-[var(--teal-dark)]'
+          "
+          role="tab"
+          :aria-selected="activeTeachingTab === 'exercises'"
+          @click="activeTeachingTab = 'exercises'"
+        >
+          Ejercicios
+        </button>
+        <button
+          class="rounded-full px-4 py-2 text-sm font-bold transition"
+          :class="
+            activeTeachingTab === 'tasks'
+              ? 'bg-[var(--ink)] text-white shadow-md shadow-slate-900/15'
+              : 'text-[var(--muted-ink)] hover:bg-white hover:text-[var(--teal-dark)]'
+          "
+          role="tab"
+          :aria-selected="activeTeachingTab === 'tasks'"
+          @click="activeTeachingTab = 'tasks'"
+        >
+          Tareas
+        </button>
+      </div>
+      <p class="mt-3 text-sm text-[var(--muted-ink)]">
+        {{
+          activeTeachingTab === 'content'
+            ? 'Diseña la estructura de aprendizaje: cursos y temas.'
+            : activeTeachingTab === 'exercises'
+              ? 'Crea ejercicios y comprueba cómo los verá el estudiante.'
+              : 'Prepara, publica y revisa las tareas del grupo.'
+        }}
+      </p>
+    </div>
     <p v-if="error" class="mt-4 text-red-600">{{ error }}</p>
     <p v-if="message" class="mt-4 text-green-700">{{ message }}</p>
-    <div v-if="activeTab === 'content'" class="mt-6 grid gap-6 lg:grid-cols-2">
+    <div
+      v-if="activeSection === 'teaching' && activeTeachingTab === 'content'"
+      class="mt-6 grid gap-6 lg:grid-cols-2"
+    >
       <form class="panel space-y-3" @submit.prevent="createCourse">
         <h2 class="font-semibold">Crear curso</h2>
         <label class="label"
@@ -238,7 +295,10 @@ async function createExercise() {
         </div>
       </div>
     </div>
-    <div v-else-if="activeTab === 'exercises'" class="mt-6 grid gap-6 xl:grid-cols-2">
+    <div
+      v-else-if="activeSection === 'teaching' && activeTeachingTab === 'exercises'"
+      class="mt-6 grid gap-6 xl:grid-cols-2"
+    >
       <form class="panel space-y-4" @submit.prevent="createExercise">
         <h2 class="text-xl font-semibold">Crear ejercicio</h2>
         <label class="label"
@@ -318,18 +378,44 @@ async function createExercise() {
         </div>
       </aside>
     </div>
-    <TasksManagementPanel v-else-if="activeTab === 'tasks'" />
-    <div v-else class="mt-6">
+    <TasksManagementPanel
+      v-else-if="activeSection === 'teaching' && activeTeachingTab === 'tasks'"
+    />
+    <div v-else-if="activeSection === 'administration'" class="mt-6">
       <div class="flex items-end justify-between gap-4">
         <div>
-          <h2 class="text-2xl font-bold">Gestión administrativa</h2>
-          <p class="mt-1 text-slate-600">
+          <h2 class="display-type text-3xl font-bold">Gestión administrativa</h2>
+          <p class="mt-2 text-[var(--muted-ink)]">
             Resumen agregado de la plataforma. No se muestran datos personales.
           </p>
         </div>
         <button class="button-secondary" :disabled="metricsLoading" @click="loadMetrics">
           Actualizar
         </button>
+      </div>
+      <StatusMessage class="mt-5" :loading="metricsLoading" :error="metricsError" />
+      <div v-if="metrics" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <article
+          v-for="item in [
+            { label: 'Estudiantes registrados', value: metrics.registeredStudents },
+            { label: 'Docentes registrados', value: metrics.registeredTeachers },
+            { label: 'Cursos publicados', value: metrics.publishedCourses },
+            { label: 'Temas creados', value: metrics.topics },
+            { label: 'Ejercicios publicados', value: metrics.publishedExercises },
+            { label: 'Tareas asignadas', value: metrics.assignedTasks },
+            { label: 'Trabajos guardados', value: metrics.savedSubmissions },
+            { label: 'Correcciones pendientes', value: metrics.pendingReviews },
+            { label: 'Correcciones publicadas', value: metrics.publishedRevisions },
+          ]"
+          :key="item.label"
+          class="panel p-5"
+        >
+          <p class="text-sm font-medium text-slate-600">{{ item.label }}</p>
+          <p class="mt-2 text-4xl font-bold text-[var(--teal-dark)]">{{ item.value }}</p>
+        </article>
+      </div>
+      <div>
+        <p class="mt-2 text-[var(--muted-ink)]">Conversión de cuenta a tipo docente.</p>
       </div>
       <div class="panel mt-6 max-w-2xl">
         <h3 class="text-lg font-semibold">Convertir cuenta a docente</h3>
@@ -351,27 +437,6 @@ async function createExercise() {
         </form>
         <p v-if="promotionError" class="mt-3 text-sm text-red-600">{{ promotionError }}</p>
         <p v-if="promotionMessage" class="mt-3 text-sm text-green-700">{{ promotionMessage }}</p>
-      </div>
-      <StatusMessage class="mt-5" :loading="metricsLoading" :error="metricsError" />
-      <div v-if="metrics" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <article
-          v-for="item in [
-            { label: 'Estudiantes registrados', value: metrics.registeredStudents },
-            { label: 'Docentes registrados', value: metrics.registeredTeachers },
-            { label: 'Cursos publicados', value: metrics.publishedCourses },
-            { label: 'Temas creados', value: metrics.topics },
-            { label: 'Ejercicios publicados', value: metrics.publishedExercises },
-            { label: 'Tareas asignadas', value: metrics.assignedTasks },
-            { label: 'Trabajos guardados', value: metrics.savedSubmissions },
-            { label: 'Correcciones pendientes', value: metrics.pendingReviews },
-            { label: 'Correcciones publicadas', value: metrics.publishedRevisions },
-          ]"
-          :key="item.label"
-          class="panel p-5"
-        >
-          <p class="text-sm font-medium text-slate-600">{{ item.label }}</p>
-          <p class="mt-2 text-4xl font-bold text-blue-700">{{ item.value }}</p>
-        </article>
       </div>
     </div>
   </section>
